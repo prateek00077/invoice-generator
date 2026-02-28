@@ -9,6 +9,8 @@ import {
   Trash2,
   FileText,
   CreditCard,
+  ImagePlus,
+  X,
 } from "lucide-react";
 
 interface LineItem {
@@ -23,36 +25,6 @@ const TODAY = new Date().toISOString().split("T")[0];
 const DUE_DATE = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000)
   .toISOString()
   .split("T")[0];
-
-const CONIC_BG = 'conic-gradient(from 0deg, transparent 0%, transparent 60%, #92400e 72%, #d97706 82%, #f59e0b 90%, #fbbf24 95%, #fde68a 100%)';
-const CARD_DELAYS = ['0s', '0.65s', '1.3s', '1.95s', '2.6s'];
-
-function SpinBorder({ children, className = '', borderRadius = '2rem', delay = '0s', speed = '4s' }: {
-  children: React.ReactNode;
-  className?: string;
-  borderRadius?: string;
-  delay?: string;
-  speed?: string;
-}) {
-  return (
-    <div className={`relative z-0 p-[2px] ${className}`} style={{ borderRadius }}>
-      <div className="absolute inset-0 rounded-[inherit] overflow-hidden">
-        <div
-          className="absolute min-w-[300%] min-h-[300%] aspect-square border-spinner no-print"
-          style={{
-            background: CONIC_BG,
-            animation: `border-spin ${speed} linear infinite`,
-            animationDelay: delay,
-            top: '50%',
-            left: '50%',
-            translate: '-50% -50%',
-          }}
-        />
-      </div>
-      {children}
-    </div>
-  );
-}
 
 function AInput({ wrapperClassName = '', ...props }: React.InputHTMLAttributes<HTMLInputElement> & { wrapperClassName?: string }) {
   return <input {...props} className={`${props.className || ''} ${wrapperClassName}`} />;
@@ -92,11 +64,14 @@ export default function Home() {
     paymentLink: "",
   });
 
+  const [logo, setLogo] = useState<string | null>(null);
+
+  const [discount, setDiscount] = useState(0);
+
   // --- CALCULATIONS ---
-  const total = useMemo(
-    () => items.reduce((sum, item) => sum + item.amount, 0),
-    [items]
-  );
+  const subtotal = useMemo(() => items.reduce((sum, item) => sum + item.amount, 0), [items]);
+  const discountAmount = useMemo(() => subtotal * (discount / 100), [subtotal, discount]);
+  const finalTotal = useMemo(() => subtotal - discountAmount, [subtotal, discountAmount]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -142,6 +117,8 @@ export default function Home() {
     "shadow-[inset_8px_8px_16px_#151518,inset_-8px_-8px_16px_#353540]";
   const inputStyle = `w-full p-4 rounded-xl ${surfaceBase} ${debossedShadow} border border-transparent focus:border-[#353540] text-gray-300 placeholder-gray-600 outline-none transition-all`;
 
+  const staticAmberBorder = "border border-amber-800/30";
+
   const goldGradientText =
     "bg-gradient-to-r from-amber-200 via-amber-400 to-amber-600 text-transparent bg-clip-text";
   const goldGradientBg =
@@ -161,14 +138,6 @@ export default function Home() {
       <style
         dangerouslySetInnerHTML={{
           __html: `
-        @keyframes border-spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-        .border-spinner { will-change: transform; }
-        @media (prefers-reduced-motion: reduce) {
-          .border-spinner { animation: none !important; }
-        }
         @media print {
           @page { margin: 0; size: auto; }
           body { background: white; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -184,9 +153,8 @@ export default function Home() {
 
       {/* --- NAVIGATION --- */}
       <nav className="fixed top-0 left-0 right-0 z-50 p-6 no-print">
-        <SpinBorder borderRadius="2rem" className="max-w-7xl mx-auto">
           <div
-            className={`relative flex items-center justify-between px-6 py-4 rounded-[2rem] ${surfaceBase} ${raisedShadow} bg-gradient-to-b from-[#2a2a32] to-[#25252b]`}
+            className={`relative flex items-center justify-between px-6 py-4 rounded-[2rem] ${surfaceBase} ${raisedShadow} ${staticAmberBorder} bg-gradient-to-b from-[#2a2a32] to-[#25252b] max-w-7xl mx-auto`}
           >
             <div className="flex items-center gap-3">
               <div
@@ -210,7 +178,6 @@ export default function Home() {
               </button>
             </div>
           </div>
-        </SpinBorder>
       </nav>
 
       {/* --- MAIN WORKSPACE --- */}
@@ -232,10 +199,51 @@ export default function Home() {
               </p>
             </div>
 
-            {/* SECTION 1: FREELANCER + CLIENT DETAILS */}
-            <SpinBorder borderRadius="2rem" delay={CARD_DELAYS[0]}>
+            {/* SECTION 0: COMPANY LOGO */}
             <div
-              className={`p-8 rounded-[2rem] bg-gradient-to-b from-[#2a2a32] to-[#25252b] ${raisedShadow} ${layeredPanel} grid grid-cols-1 md:grid-cols-2 gap-10`}
+              className={`p-8 rounded-[2rem] bg-gradient-to-b from-[#2a2a32] to-[#25252b] ${raisedShadow} ${staticAmberBorder} ${layeredPanel}`}
+            >
+              <h3 className="text-xs font-bold tracking-widest uppercase text-gray-500 mb-4 flex items-center gap-2">
+                <ImagePlus size={14} className="text-amber-500" /> Company Logo
+              </h3>
+              {logo ? (
+                <div className="flex items-center gap-4">
+                  <div className={`relative w-20 h-20 rounded-xl ${surfaceBase} ${debossedShadow} flex items-center justify-center overflow-hidden`}>
+                    <img src={logo} alt="Company logo" className="max-w-full max-h-full object-contain p-1" />
+                  </div>
+                  <button
+                    onClick={() => setLogo(null)}
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-[#353540]/40 ${surfaceBase} ${raisedShadow} ${pressedActive} text-gray-500 hover:text-red-400`}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              ) : (
+                <label className={`flex items-center gap-4 p-4 rounded-xl border-2 border-dashed border-[#353540]/60 hover:border-amber-600/40 cursor-pointer transition-colors`}>
+                  <div className={`w-14 h-14 rounded-xl ${surfaceBase} ${debossedShadow} flex items-center justify-center shrink-0`}>
+                    <ImagePlus size={22} className="text-gray-500" />
+                  </div>
+                  <span className="text-sm text-gray-500">Click to upload your company logo</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = () => setLogo(reader.result as string);
+                      reader.readAsDataURL(file);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              )}
+            </div>
+
+            {/* SECTION 1: FREELANCER + CLIENT DETAILS */}
+            <div
+              className={`p-8 rounded-[2rem] bg-gradient-to-b from-[#2a2a32] to-[#25252b] ${raisedShadow} ${staticAmberBorder} ${layeredPanel} grid grid-cols-1 md:grid-cols-2 gap-10`}
             >
               {/* Sender */}
               <div className="space-y-4">
@@ -255,12 +263,10 @@ export default function Home() {
                 <AInput type="email" placeholder="Client Email" value={client.email} onChange={(e) => setClient({ ...client, email: e.target.value })} className={inputStyle} />
               </div>
             </div>
-            </SpinBorder>
 
             {/* SECTION 2: INVOICE INFORMATION */}
-            <SpinBorder borderRadius="2rem" delay={CARD_DELAYS[1]}>
             <div
-              className={`p-8 rounded-[2rem] bg-gradient-to-b from-[#2a2a32] to-[#25252b] ${raisedShadow} ${layeredPanel}`}
+              className={`p-8 rounded-[2rem] bg-gradient-to-b from-[#2a2a32] to-[#25252b] ${raisedShadow} ${staticAmberBorder} ${layeredPanel}`}
             >
               <h3 className="text-xs font-bold tracking-widest uppercase text-gray-500 mb-6 flex items-center gap-2">
                 <FileText size={14} className="text-amber-500" /> Invoice Details
@@ -286,12 +292,10 @@ export default function Home() {
                 </div>
               </div>
             </div>
-            </SpinBorder>
 
             {/* SECTION 3: LINE ITEMS */}
-            <SpinBorder borderRadius="2rem" delay={CARD_DELAYS[2]}>
             <div
-              className={`p-8 rounded-[2rem] bg-gradient-to-b from-[#2a2a32] to-[#25252b] ${raisedShadow} ${layeredPanel}`}
+              className={`p-8 rounded-[2rem] bg-gradient-to-b from-[#2a2a32] to-[#25252b] ${raisedShadow} ${staticAmberBorder} ${layeredPanel}`}
             >
               <h3 className="text-xs font-bold tracking-widest uppercase text-gray-500 mb-6 flex items-center gap-2">
                 <Calculator size={14} className="text-amber-500" /> Line Items
@@ -338,28 +342,30 @@ export default function Home() {
                   <Plus size={18} className="text-amber-500" />
                   <span>Add Line Item</span>
                 </button>
-                <div className="flex items-center gap-3">
-                  <span className="text-gray-400 font-bold uppercase tracking-wider text-sm">Total</span>
-                  <span className="text-2xl font-bold text-amber-500">{formatCurrency(total)}</span>
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-500 text-xs font-bold uppercase tracking-wider">Discount</span>
+                    <div className="relative w-20">
+                      <AInput
+                        type="number"
+                        value={discount}
+                        min="0"
+                        max="100"
+                        step="1"
+                        onChange={(e) => setDiscount(Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)))}
+                        className={`w-full p-2 pr-7 rounded-lg text-sm ${surfaceBase} ${debossedShadow} border border-transparent focus:border-[#353540] text-gray-300 placeholder-gray-600 outline-none transition-all`}
+                      />
+                      <span className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 text-xs font-bold">%</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-gray-400 font-bold uppercase tracking-wider text-sm">Total</span>
+                    <span className="text-2xl font-bold text-amber-500">{formatCurrency(finalTotal)}</span>
+                  </div>
                 </div>
               </div>
             </div>
-            </SpinBorder>
 
-            {/* SECTION 4: PAYMENT INFORMATION */}
-            <SpinBorder borderRadius="2rem" delay={CARD_DELAYS[3]}>
-            <div
-              className={`p-8 rounded-[2rem] bg-gradient-to-b from-[#2a2a32] to-[#25252b] ${raisedShadow} ${layeredPanel}`}
-            >
-              <h3 className="text-xs font-bold tracking-widest uppercase text-gray-500 mb-6 flex items-center gap-2">
-                <CreditCard size={14} className="text-amber-500" /> Payment Information
-              </h3>
-              <div className="space-y-4">
-                <AInput type="text" placeholder="Payment Method (e.g. Bank Transfer, PayPal)" value={payment.method} onChange={(e) => setPayment({ ...payment, method: e.target.value })} className={inputStyle} />
-                <AInput type="url" placeholder="Payment Link (e.g. PayPal.me, Stripe link)" value={payment.paymentLink} onChange={(e) => setPayment({ ...payment, paymentLink: e.target.value })} className={inputStyle} />
-              </div>
-            </div>
-            </SpinBorder>
           </div>
 
           {/* ==========================================
@@ -379,24 +385,28 @@ export default function Home() {
 
 
             {/* Skeuomorphic Tray holding the paper */}
-            <SpinBorder borderRadius="2rem" delay={CARD_DELAYS[4]}>
             <div
-              className={`p-4 md:p-8 rounded-[2rem] ${surfaceBase} ${debossedShadow} ${layeredPanel}`}
+              className={`p-2 md:p-4 rounded-[2rem] ${surfaceBase} ${debossedShadow} ${staticAmberBorder} ${layeredPanel}`}
             >
               {/* The "Paper" Invoice */}
-              <div className="print-paper bg-[#fdfdfd] rounded-sm p-8 md:p-12 text-gray-800 font-sans shadow-[0_10px_30px_rgba(0,0,0,0.5)] relative overflow-hidden min-h-[800px] flex flex-col">
+              <div className="print-paper bg-[#fdfdfd] rounded-sm p-5 md:p-8 text-gray-800 font-sans shadow-[0_10px_30px_rgba(0,0,0,0.5)] relative overflow-hidden min-h-[800px] flex flex-col">
                 {/* Accent Header Bar */}
                 <div className="absolute top-0 left-0 right-0 h-3 bg-gradient-to-r from-amber-600 to-amber-400"></div>
 
                 {/* Header */}
-                <header className="flex justify-between items-start mb-12 mt-4">
+                <header className="flex justify-between items-start mb-8 mt-4">
                   <div>
                     <h1 className="text-4xl font-serif text-gray-900 tracking-tight mb-2">INVOICE</h1>
                     <p className="text-gray-500 font-medium font-mono text-sm">{details.invoiceNumber}</p>
                   </div>
-                  <div className="text-right text-sm">
-                    <h2 className="text-xl font-bold text-gray-900">{sender.name}</h2>
-                    {sender.email && <p className="text-gray-500 mt-1">{sender.email}</p>}
+                  <div className="text-right text-sm flex items-start gap-3">
+                    <div>
+                      <h2 className="text-xl font-bold text-gray-900">{sender.name}</h2>
+                      {sender.email && <p className="text-gray-500 mt-1">{sender.email}</p>}
+                    </div>
+                    {logo && (
+                      <img src={logo} alt="Company logo" className="max-h-[60px] max-w-[120px] object-contain" />
+                    )}
                   </div>
                 </header>
 
@@ -449,10 +459,20 @@ export default function Home() {
 
                 {/* Total */}
                 <div className="flex justify-end mt-8 mb-8">
-                  <div className="w-full sm:w-64">
+                  <div className="w-full sm:w-64 space-y-2">
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-gray-500 uppercase tracking-wider">Subtotal</span>
+                      <span className="text-gray-900 font-medium">{formatCurrency(subtotal)}</span>
+                    </div>
+                    {discount > 0 && (
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-gray-500 uppercase tracking-wider">Discount ({discount}%)</span>
+                        <span className="text-red-500 font-medium">-{formatCurrency(discountAmount)}</span>
+                      </div>
+                    )}
                     <div className="flex justify-between items-center pt-3 border-t-2 border-gray-900">
                       <span className="text-gray-900 font-bold uppercase tracking-wider text-sm">Total Due</span>
-                      <span className="text-2xl font-bold text-amber-600">{formatCurrency(total)}</span>
+                      <span className="text-2xl font-bold text-amber-600">{formatCurrency(finalTotal)}</span>
                     </div>
                   </div>
                 </div>
@@ -474,15 +494,26 @@ export default function Home() {
                 </footer>
               </div>
             </div>
-            </SpinBorder>
+
+            {/* PAYMENT INFORMATION (right panel) */}
+            <div
+              className={`mt-8 p-10 rounded-[2rem] bg-gradient-to-b from-[#2a2a32] to-[#25252b] ${raisedShadow} ${staticAmberBorder} ${layeredPanel} no-print`}
+            >
+              <h3 className="text-xs font-bold tracking-widest uppercase text-gray-500 mb-8 flex items-center gap-2">
+                <CreditCard size={14} className="text-amber-500" /> Payment Information
+              </h3>
+              <div className="space-y-6">
+                <AInput type="text" placeholder="Payment Method (e.g. Bank Transfer, PayPal)" value={payment.method} onChange={(e) => setPayment({ ...payment, method: e.target.value })} className={inputStyle} />
+                <AInput type="url" placeholder="Payment Link (e.g. PayPal.me, Stripe link)" value={payment.paymentLink} onChange={(e) => setPayment({ ...payment, paymentLink: e.target.value })} className={inputStyle} />
+              </div>
+            </div>
           </div>
         </div>
       </main>
 
       {/* --- ENGRAVED INFORMATION PLATE (SEO) --- */}
       <section className="max-w-7xl mx-auto px-6 pb-24 no-print">
-        <SpinBorder borderRadius="2rem" delay="3.25s">
-          <div className={`p-8 md:p-12 rounded-[2rem] ${surfaceBase} ${debossedShadow} ${layeredPanel}`}>
+          <div className={`p-8 md:p-12 rounded-[2rem] ${surfaceBase} ${debossedShadow} ${staticAmberBorder} ${layeredPanel}`}>
             {/* Section Heading */}
             <div className="text-center mb-10">
               <h2 className={`font-serif text-3xl md:text-4xl font-bold ${goldGradientText} ${heading3D} mb-3 tracking-wide pb-1`}>
@@ -560,11 +591,10 @@ export default function Home() {
               </p>
             </div>
           </div>
-        </SpinBorder>
       </section>
 
       {/* --- GLOBAL APP FOOTER --- */}
-      <footer className="border-t border-[#151518] bg-[#202025] py-12 px-6 no-print shadow-[0_-10px_30px_rgba(0,0,0,0.5)] relative z-10">
+      <footer className="border-t border-[#151518] bg-[#202025] pt-12 pb-18 px-6 no-print shadow-[0_-10px_30px_rgba(0,0,0,0.5)] relative z-10">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
           <div className="flex items-center gap-4">
             <div
@@ -619,18 +649,23 @@ export default function Home() {
       {/* --- DATTAPAY PROMOTION STRIP --- */}
       {showBanner && (
         <div className="fixed bottom-0 left-0 right-0 z-50 no-print">
-          <div className="bg-[#25252b]/80 backdrop-blur-md border-t border-amber-500/20 py-2 px-4 flex items-center justify-center">
-            <a
-              href="https://dattapay.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-sm font-bold tracking-wider text-gray-400 hover:text-amber-400 transition-colors"
-            >
-              Powered by DattaPay
-            </a>
+          <div className="relative overflow-hidden bg-gradient-to-r from-amber-600 via-amber-500 to-amber-600 border-t border-amber-400/40 py-3.5 px-4 flex items-center justify-center">
+            {/* Diagonal sheen */}
+            <div className="absolute left-0 top-0 bottom-0 w-[200px] bg-gradient-to-r from-amber-400/50 to-transparent -skew-x-12 -translate-x-4 pointer-events-none" />
+            <p className="relative text-base font-semibold tracking-wide text-white">
+              Stop losing money to fees. Switch to {" "}
+              <a
+                href="https://dattapay.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold underline underline-offset-2 decoration-white/60 hover:decoration-white hover:text-white transition-colors"
+              >
+                DattaPay
+              </a>
+            </p>
             <button
               onClick={() => setShowBanner(false)}
-              className="absolute right-4 text-gray-500 hover:text-gray-300 transition-colors"
+              className="absolute right-4 text-white/60 hover:text-white transition-colors text-sm"
               aria-label="Dismiss"
             >
               ✕
